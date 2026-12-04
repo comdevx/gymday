@@ -1,0 +1,11 @@
+{
+  "name": "gymday",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "gen": "node scripts/gen-sw-assets.mjs",
+    "test": "node --test tests/logic.test.js",
+    "e2e": "node tests/e2e.mjs"
+  }
+}

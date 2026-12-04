@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GymDay v2 mockup</title>
+<link rel="stylesheet" href="../../../app.css">
+<link rel="stylesheet" href="v2.css">
+</head>
+<body>
+<header class="top"><nav class="days" id="days"></nav><h1 class="title" id="title"></h1></header>
+<main><div class="list" id="list"></div></main>
+<script>
+// Mockup only: builds the same DOM/classes app.js produces, for a fixed state per ?frame=
+const q = new URLSearchParams(location.search);
+const frame = q.get('frame') || 'mid', theme = q.get('theme') || 'light';
+document.documentElement.dataset.theme = theme;
+if (q.get('still') !== '0') document.body.classList.add('still');
+const h = (tag, cls, text, attrs = {}) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const kids = (e, ...c) => { c.flat().forEach((x) => x && e.append(x)); return e; };
+
+const EX = [
+  ['Chest Press', 'Leverage_Chest_Press_0', '10–12 ครั้ง'],
+  ['Dumbbell Bench Press', 'Dumbbell_Bench_Press_0', '10–12 ครั้ง'],
+  ['Shoulder Press', 'Dumbbell_Shoulder_Press_0', '10–12 ครั้ง'],
+  ['Lateral Raise', 'Side_Lateral_Raise_1', '12–15 ครั้ง', 'extra'],
+  ['Leg Press', 'Leg_Press_0', '12–15 ครั้ง', '', 'center 20%'],
+  ['Squat', 'Barbell_Squat_0', '12–15 ครั้ง', '', 'center 0%'],
+  ['Calf Raise', 'Standing_Barbell_Calf_Raise_1', '15–20 ครั้ง', 'extra'],
+  ['Plank', 'Plank_1', '30–45 วินาที', '', 'center 85%'],
+];
+const SETS = 3, DONE = frame === 'done';
+const rest = { mid: ['run', 'พัก 1:12'], edit: ['run', 'พัก 1:12'], last3: ['soon', 'พัก 0:02'], ready: ['ready', 'พร้อมเซ็ตต่อไป'] }[frame];
+const CUR = DONE ? -1 : 1;
+const done = (i) => DONE ? SETS : i === 0 ? SETS : i === CUR ? 1 : 0;
+
+function dot(on, next, i, pulse) {
+  return h('button', 'dot' + (on ? ' on' : next ? ' next' : '') + (pulse ? ' pulse' : ''), on ? '✓' : String(i + 1), { type: 'button' });
+}
+const step = (t, label) => h('button', 'step', t, { type: 'button', 'aria-label': label });
+
+// header
+const days = document.getElementById('days');
+[['จ', 1], ['อ'], ['พ'], ['พฤ'], ['ศ'], ['ส'], ['อา']].forEach(([s, sel]) => {
+  const b = h('button', 'pill' + (sel ? ' sel' : ''), null, { type: 'button' });
+  kids(b, h('span', null, s), h('i', 'mark' + (sel && DONE ? '' : ' off'), '✓'));
+  days.append(b);
+});
+const tail = { mid: '1/8 ท่า · 9 นาที', edit: '1/8 ท่า · 9 นาที', last3: '1/8 ท่า · 9 นาที', ready: '1/8 ท่า · 9 นาที', done: '8 ท่า · 52 นาที ✓' }[frame];
+kids(document.getElementById('title'), h('b', null, 'วันจันทร์'), h('span', 'muted', ' · ' + tail));
+
+// cards
+const list = document.getElementById('list');
+const warm = h('article', 'card warm fin');
+kids(warm, kids(h('div', 'wbody'),
+  kids(h('div', 'wtext'), h('h2', null, 'วอร์มอัพ 5–10 นาที'), h('p', 'presc', 'เดินเร็วหรือปั่นเบาๆ 5 นาที หมุนไหล่ หมุนสะโพก แล้วเล่นท่าแรกน้ำหนักเบาๆ 1 เซ็ต')),
+  kids(h('div', 'dots', null, { style: 'margin-top:0' }), dot(true, false, 0))));
+list.append(warm);
+
+EX.forEach(([name, img, target, extra, pos], i) => {
+  const n = done(i), fin = n >= SETS, cur = i === CUR;
+  const card = h('article', 'card' + (fin ? ' fin' : ''), null, cur ? { id: 'cur' } : {});
+  const ph = h('div', 'ph');
+  const im = h('img', null, null, { src: `../../../img/${img}.jpg`, alt: name });
+  if (pos) im.style.objectPosition = pos;
+  kids(ph, im, !fin && h('button', 'chip', 'ⓘ วิธีทำ', { type: 'button' }));
+  const body = h('div', 'body');
+  const h2 = h('h2', null, name); if (extra) h2.append(h('span', 'extra', 'ท่าเสริม'));
+  body.append(h2);
+  if (cur && frame === 'edit') {
+    kids(body, kids(h('div', 'presc-edit'),
+      step('−', 'ลดหนึ่งเซ็ต'), h('span', 'snum', String(SETS)), step('+', 'เพิ่มหนึ่งเซ็ต'),
+      kids(h('button', 'presc-btn', null, { type: 'button' }, ), kids(h('span'), 'เซ็ต ทุกท่า', h('span', 'pen', ' ✓')))));
+  } else if (cur) {
+    kids(body, kids(h('button', 'presc-btn', null, { type: 'button' }), kids(h('span'), `${SETS} เซ็ต × ${target}`, h('span', 'pen', ' ✎'))));
+  } else {
+    body.append(h('p', 'presc', `${SETS} เซ็ต × ${target}`));
+  }
+  const dots = h('div', 'dots');
+  for (let k = 0; k < SETS; k++) dots.append(dot(k < n, n > 0 && !fin && k === n, k, cur && frame === 'ready' && k === n));
+  body.append(dots);
+  if (cur && rest) {
+    const [st, txt] = rest, r = h('div', 'rest2 ' + (st === 'run' ? '' : st));
+    if (st === 'ready') kids(r, h('span', 'rtime', txt));
+    else kids(r, step('−', 'ลดเวลาพัก 15 วินาที'), h('span', 'rtime', txt), step('+', 'เพิ่มเวลาพัก 15 วินาที'));
+    body.append(r);
+  }
+  kids(card, ph, body);
+  list.append(card);
+});
+
+addEventListener('load', () => {
+  const c = document.getElementById('cur');
+  const top = c ? c.getBoundingClientRect().top + scrollY - document.querySelector('.top').offsetHeight - 8 : 0;
+  scrollTo(0, Math.max(0, top));
+  document.documentElement.dataset.ready = '1';
+});
+</script>
+</body>
+</html>
